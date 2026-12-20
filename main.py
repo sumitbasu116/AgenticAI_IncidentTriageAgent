@@ -1,6 +1,8 @@
 import os
 from dotenv import load_dotenv
 from groq import Groq
+from groq import BadRequestError
+import time
 import json
 
 load_dotenv()
@@ -90,14 +92,30 @@ tool_registry = {
     "search_logs": search_logs,
     "get_metrics": get_metrics
 }
+max_retries = 2
+retry_count = 0
 while iteration < max_iterations:
     iteration += 1
-    response = client.chat.completions.create(
-        model="openai/gpt-oss-20b",
-        messages=messages,
-        tools=tools,
-        tool_choice="auto"
-    )
+    try:
+        response = client.chat.completions.create(
+            model="openai/gpt-oss-20b",
+            messages=messages,
+            tools=tools,
+            tool_choice="auto"
+        )
+    except BadRequestError as e:
+        if isinstance(e.body, dict):
+            error_code = e.body.get("error", {}).get("code")
+        else: 
+            error_code = None
+        #error_code = "tool_use_failed"
+        if error_code == "tool_use_failed" and retry_count < max_retries and iteration < max_iterations:
+            retry_count += 1
+            print(f"Retrying API call: {retry_count}")
+            time.sleep(2 ** retry_count)
+            continue
+        print(e)
+        break
     tool_calls = response.choices[0].message.tool_calls
 
     assistant_message = response.choices[0].message
