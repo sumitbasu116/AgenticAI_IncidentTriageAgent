@@ -79,6 +79,8 @@ messages=[
             "Do not assume correlation implies causation."
             "If evidence is insufficient, acknowledge uncertainty."
             "Recommend additional checks to validate potential root causes."
+            "If a tool fails, explicitly acknowledge the failure and explain how it limits the investigation."
+            "Do not treat unavailable evidence as evidence that a problem does not exist."
             )
         },
         {
@@ -130,6 +132,8 @@ while iteration < max_iterations:
                     result = tool_registry[function_name](**arguments)
                 except TypeError as e:
                     result = f"Invalid tool arguments: {e}"
+                except Exception as e:
+                    result = f"Tool execution failed: {e}"
             else:
                 result = f"Unknown tool: {function_name}"
             print(result)
