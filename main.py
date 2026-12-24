@@ -11,6 +11,7 @@ api_key = os.getenv("GROQ_API_KEY")
 client = Groq(api_key=api_key)
 
 def search_logs():
+    #raise ConnectionError("Log service is unavailable")
     return """
     ERROR: Database connection timeout
     ERROR: HikariCP connection pool exhausted
@@ -33,6 +34,13 @@ def get_metrics(metric_name):
     
 #print(get_metrics())
 #print(client.models.list())
+def build_tool_response(tool_name, status, data=None, error=None):
+    return {
+        "tool": tool_name,
+        "status": status,
+        "data": data,
+        "error": error
+    }
 
 tools = [
     {
@@ -88,7 +96,7 @@ messages=[
             "content": "My Spring Boot application is running slowly, investigate the possible root cause."
         }
     ]
-max_iterations = 5
+max_iterations = 10
 iteration = 0
 tool_registry = {
     "search_logs": search_logs,
@@ -96,6 +104,7 @@ tool_registry = {
 }
 max_retries = 2
 retry_count = 0
+tool_execution_history = []
 while iteration < max_iterations:
     iteration += 1
     try:
@@ -129,24 +138,45 @@ while iteration < max_iterations:
             arguments = json.loads(tool_call.function.arguments)
             if function_name in tool_registry:
                 try:
-                    result = tool_registry[function_name](**arguments)
+                    data = tool_registry[function_name](**arguments)
+                    result = build_tool_response(
+                        function_name,
+                        "success",
+                        data=data
+                    )
                 except TypeError as e:
-                    result = f"Invalid tool arguments: {e}"
+                    result = build_tool_response(
+                        function_name,
+                        "error",
+                        error=f"Invalid tool arguments: {e}"
+                    )
                 except Exception as e:
-                    result = f"Tool execution failed: {e}"
+                    result = build_tool_response(
+                        function_name,
+                        "error",
+                        error=f"Tool execution failed: {e}"
+                    )
             else:
-                result = f"Unknown tool: {function_name}"
+                result = build_tool_response(
+                    function_name,
+                    "error",
+                    error=f"Unknown tool: {function_name}"
+                )
             print(result)
+            tool_execution_history.append(result)
             messages.append({
                 "role": "tool",
                 "tool_call_id": tool_call.id,
-                "content": result
+                "content": json.dumps(result)
             })
     else:
         print(assistant_message.content)
         break
 else:
     print("Maximum iteration limit reached without a final answer.")
+
+print("\nTool Execution History:")
+print(json.dumps(tool_execution_history, indent=4))
 #print(response.choices[0].message.tool_calls)
 
 #print(response.choices[0].message.content)
