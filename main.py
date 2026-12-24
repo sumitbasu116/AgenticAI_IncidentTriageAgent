@@ -138,6 +138,7 @@ while iteration < max_iterations:
             arguments = json.loads(tool_call.function.arguments)
             if function_name in tool_registry:
                 try:
+                    start_time = time.perf_counter()
                     data = tool_registry[function_name](**arguments)
                     result = build_tool_response(
                         function_name,
@@ -163,6 +164,10 @@ while iteration < max_iterations:
                     error=f"Unknown tool: {function_name}"
                 )
             print(result)
+            end_time = time.perf_counter()
+            duration_ms = (end_time - start_time) * 1000
+            result["duration_ms"] = round(duration_ms, 4)
+
             tool_execution_history.append(result)
             messages.append({
                 "role": "tool",
@@ -180,9 +185,11 @@ print(json.dumps(tool_execution_history, indent=4))
 
 total_tool_calls = len(tool_execution_history)
 successful_tool_calls = 0
+total_tool_duration_ms = 0
 for record in tool_execution_history:
     if record["status"] == "success":
         successful_tool_calls += 1
+        total_tool_duration_ms += record["duration_ms"]
 
 print(f"Total tool calls: {total_tool_calls}")
 print(f"Successful tool calls: {successful_tool_calls}")
@@ -196,6 +203,9 @@ else:
     success_rate = 0
 
 print(f"Tool execution success rate: {success_rate:.2f}%")
+print(f"Total tool execution time: {total_tool_duration_ms:.4f} ms")
+
+
 #print(response.choices[0].message.tool_calls)
 
 #print(response.choices[0].message.content)
