@@ -177,6 +177,25 @@ else:
 
 print("\nTool Execution History:")
 print(json.dumps(tool_execution_history, indent=4))
+
+total_tool_calls = len(tool_execution_history)
+successful_tool_calls = 0
+for record in tool_execution_history:
+    if record["status"] == "success":
+        successful_tool_calls += 1
+
+print(f"Total tool calls: {total_tool_calls}")
+print(f"Successful tool calls: {successful_tool_calls}")
+
+failed_tool_calls = total_tool_calls - successful_tool_calls
+print(f"Failed tool calls: {failed_tool_calls}")
+
+if total_tool_calls > 0:
+    success_rate = (successful_tool_calls / total_tool_calls) * 100
+else:
+    success_rate = 0
+
+print(f"Tool execution success rate: {success_rate:.2f}%")
 #print(response.choices[0].message.tool_calls)
 
 #print(response.choices[0].message.content)
