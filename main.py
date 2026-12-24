@@ -10,13 +10,17 @@ api_key = os.getenv("GROQ_API_KEY")
 
 client = Groq(api_key=api_key)
 
-def search_logs():
+def search_logs(severity="ERROR"):
     #raise ConnectionError("Log service is unavailable")
-    return """
-    ERROR: Database connection timeout
-    ERROR: HikariCP connection pool exhausted
-    ERROR: Request processing exceeded 5000 ms
-    """
+    with open("application.log", "r", encoding="utf-8") as file:
+        logs = file.readlines()
+
+    filtered_logs = []
+    for log in logs:
+        if severity in log.split()[2:3]:
+            filtered_logs.append(log.strip())
+    return filtered_logs
+
 #print (search_logs())
 
 def get_metrics(metric_name):
@@ -50,8 +54,14 @@ tools = [
             "description": "Search application logs for errors",
             "parameters": {
                 "type": "object",
-                "properties": {},
-                "required": []
+                "properties": {
+                    "severity": {
+                        "type": "string",
+                        "enum": ["INFO", "WARN", "ERROR"],
+                        "description": "Log severity to search for"
+                    }
+                },
+                "required": ["severity"]
             }
         }
     },
@@ -93,7 +103,7 @@ messages=[
         },
         {
             "role": "user",
-            "content": "My Spring Boot application is running slowly, investigate the possible root cause."
+            "content": "Investigate my application warnings. Retrieve only WARN logs and explain the potential issues."
         }
     ]
 max_iterations = 10
@@ -105,6 +115,7 @@ tool_registry = {
 max_retries = 2
 retry_count = 0
 tool_execution_history = []
+
 while iteration < max_iterations:
     iteration += 1
     try:
