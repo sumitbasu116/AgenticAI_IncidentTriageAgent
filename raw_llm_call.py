@@ -28,26 +28,31 @@ payload = {
     "temperature": 0.1
 }
 
-response = requests.post(
-    url,
-    headers=headers,
-    json=payload,
-    timeout=60
-)
-response.raise_for_status()
-data = response.json()
+try:
+    response = requests.post(
+        url,
+        headers=headers,
+        json=payload,
+        timeout=60
+    )
 
-print(data["choices"][0]["message"]["content"])
-print(data["usage"])
-# Input tokens
-print(data["usage"]["prompt_tokens"])
+    # Raise an exception for HTTP 4xx or 5xx errors
+    response.raise_for_status()
 
-# Generated tokens
-print(data["usage"]["completion_tokens"])
+    # Parse the JSON response
+    data = response.json()
 
-# Total tokens consumed
-print(data["usage"]["total_tokens"])
+    # Print the LLM response
+    print(data["choices"][0]["message"]["content"])
 
+    # Print token usage
+    print(data["usage"])
 
-# print(response.status_code)
-# print(response.text)
+except requests.exceptions.Timeout:
+    print("Request timed out.")
+
+except requests.exceptions.HTTPError as e:
+    print("HTTP error:", e)
+
+except requests.exceptions.RequestException as e:
+    print("Request failed:", e)
