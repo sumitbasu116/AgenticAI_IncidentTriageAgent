@@ -84,6 +84,26 @@ payload["response_format"] = {
     }
 }
 
+def validate_incident_report(report):
+
+    allowed_severities = [
+        "LOW", "MEDIUM", "HIGH", "CRITICAL"
+    ]
+
+    if report.get("severity") not in allowed_severities:
+        return False
+
+    if not report.get("root_cause"):
+        return False
+
+    if not report.get("evidence"):
+        return False
+
+    if not report.get("recommended_action"):
+        return False
+
+    return True
+
 try:
     response = requests.post(
         url,
@@ -103,22 +123,27 @@ try:
     print(content)
     # Convert JSON string into a Python dictionary
     incident_report = json.loads(content)
+    #incident_report["severity"] = "Unknown"
+    if validate_incident_report(incident_report):
 
-    print(type(content))
-    print(type(incident_report))
-    # Print token usage
-    print(data["usage"])
+        print("Incident report validation successful.")
 
-    # Access individual fields
-    print(incident_report["severity"])
+        severity = incident_report["severity"]
 
-    print("Root Cause:", incident_report["root_cause"])
+        if severity == "CRITICAL":
+            print("Request immediate incident review.")
 
-    print("Evidence:")
-    for evidence in incident_report["evidence"]:
-        print("-", evidence)
-    print("Recommended Action:",
-        incident_report["recommended_action"])
+        elif severity == "HIGH":
+            print("Request priority investigation.")
+
+        elif severity == "MEDIUM":
+            print("Schedule investigation.")
+
+        elif severity == "LOW":
+            print("Continue monitoring.")
+
+    else:
+        print("Invalid incident report. Routing skipped.")
 
 except requests.exceptions.Timeout:
     print("Request timed out.")
